@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAR Lab</title>
+<style>
+:root{color-scheme:light;
+--plane:#f9f9f7;--card:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;
+--grid:#e1e0d9;--axis:#c3c2b7;--ring:rgba(11,11,11,.10);--wash:rgba(42,120,214,.10);
+--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a;--c4:#eda100;--c5:#e87ba4;--c6:#008300;--c7:#4a3aa7;--c8:#e34948;
+--good:#0ca30c;--warning:#fab219;--serious:#ec835a;--critical:#d03b3b;--pw:#8a6000;
+--sans:system-ui,-apple-system,"Segoe UI",sans-serif;
+--mono:ui-monospace,SFMono-Regular,Menlo,"Cascadia Mono",Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+--plane:#0d0d0d;--card:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--muted:#898781;
+--grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);--wash:rgba(57,135,229,.16);
+--c1:#3987e5;--c2:#d95926;--c3:#199e70;--c4:#c98500;--c5:#d55181;--c6:#008300;--c7:#9085e9;--c8:#e66767;--pw:#fab219}}
+:root[data-theme=dark]{color-scheme:dark;
+--plane:#0d0d0d;--card:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--muted:#898781;
+--grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);--wash:rgba(57,135,229,.16);
+--c1:#3987e5;--c2:#d95926;--c3:#199e70;--c4:#c98500;--c5:#d55181;--c6:#008300;--c7:#9085e9;--c8:#e66767;--pw:#fab219}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1320px;margin:0 auto;padding:26px 20px 70px;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:25px;font-weight:650;letter-spacing:-.01em;margin:0;line-height:1.1}
+h2{font-size:15px;font-weight:620;margin:0}
+.hostline{font-family:var(--mono);font-size:12.5px;color:var(--ink2);background:var(--card);
+border:1px solid var(--ring);border-radius:6px;padding:9px 13px;overflow-x:auto;white-space:nowrap}
+.hostline b{color:var(--ink);font-weight:600}
+.banner{display:flex;gap:9px;font-size:13px;color:var(--ink2);border-left:3px solid var(--warning);padding:8px 0 8px 12px}
+.banner b{color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--ring);border-radius:8px;padding:14px 15px 10px}
+.bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.bar .sp{flex:1}
+label.f{font-size:11px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+button,select,input{font:inherit;font-size:12.5px;color:var(--ink2);background:var(--card);
+border:1px solid var(--ring);border-radius:6px;padding:5px 10px;cursor:pointer}
+input{font-family:var(--mono);color:var(--ink);cursor:text;min-width:150px}
+button:hover{border-color:var(--c1);color:var(--ink)}
+button[aria-pressed=true]{border-color:var(--c1);color:var(--c1);background:var(--wash)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--c1);outline-offset:1px}
+.chip{padding:3px 9px;font-size:12px;border-radius:14px}
+.cal{display:grid;grid-template-columns:repeat(7,26px);gap:2px}
+.cal .hd{font-family:var(--mono);font-size:9.5px;color:var(--muted);text-align:center;padding-bottom:2px}
+.cal .mo{grid-column:1/-1;font-family:var(--mono);font-size:10.5px;color:var(--ink2);padding:5px 0 1px}
+.cal button{padding:0;height:24px;font-family:var(--mono);font-size:11px;border-radius:5px}
+.cal button:disabled{opacity:.22;cursor:default;border-color:transparent}
+.cal button[data-wkend=true]:not(:disabled){color:var(--pw)}
+.cal button[aria-pressed=true]{background:var(--c1);border-color:var(--c1);color:#fff}
+.why{font-size:12.5px;color:var(--ink2);margin:2px 0 0}
+.unit{font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--ring);
+border-radius:4px;padding:1px 6px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 2px;font-size:12px;color:var(--ink2)}
+.legend button{border:0;background:none;padding:0;display:flex;align-items:center;gap:6px;font-size:12px}
+.legend i{width:18px;height:4px;border-radius:2px;flex:none}
+.legend[data-dim=true] button[aria-pressed=false]{opacity:.35}
+.cw{position:relative}
+canvas{display:block;width:100%;cursor:crosshair}
+.xaxis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--muted);padding-top:2px}
+.tip{position:fixed;pointer-events:none;opacity:0;transition:opacity .07s;background:var(--card);
+border:1px solid var(--ring);border-radius:6px;padding:8px 10px;font-size:12px;
+box-shadow:0 6px 22px rgba(0,0,0,.2);z-index:20;min-width:200px}
+.tip .id{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:5px}
+.tip .r{display:flex;justify-content:space-between;gap:14px;font-variant-numeric:tabular-nums}
+.tip .r em{font-style:normal;color:var(--ink2);display:flex;align-items:center;gap:5px}
+.tip .r i{width:9px;height:3px;border-radius:2px;flex:none}
+.tip .r b{font-family:var(--mono)}
+.tscroll{overflow:auto;max-height:360px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+th,td{padding:4px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--grid)}
+th{position:sticky;top:0;background:var(--card);color:var(--ink2);font-weight:600;font-size:10.5px;cursor:pointer;z-index:2}
+th[data-on=true]{color:var(--c1)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tbody tr{cursor:pointer}tbody tr:hover,tbody tr[data-sel=true]{background:var(--wash)}
+td.nm{font-weight:600;color:var(--ink)}
+.st{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.st[data-s=good]{background:var(--good)}.st[data-s=warning]{background:var(--warning)}
+.st[data-s=critical]{background:var(--critical)}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px;align-items:center;
+padding:2px 0;cursor:pointer}
+.tr:hover{background:var(--wash)}
+.tr .bw{position:relative;height:17px;background:var(--plane);border-radius:3px;overflow:hidden}
+.tr .bf{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.tr .bl{position:absolute;inset:0;display:flex;align-items:center;gap:7px;padding:0 7px;
+font-family:var(--mono);font-size:10.5px;color:var(--ink);white-space:nowrap;overflow:hidden}
+.tr .bl u{text-decoration:none;color:var(--ink2)}
+.tr .pc{font-family:var(--mono);font-size:11px;text-align:right;color:var(--ink2);font-variant-numeric:tabular-nums}
+.mini{font-family:var(--mono);font-size:11px}
+.mini .row{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:7px;align-items:center;padding:1px 0}
+.mini .bw{height:13px;background:var(--plane);border-radius:3px;position:relative;overflow:hidden}
+.mini .bf{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.mini h4{margin:0 0 5px;font:600 12px var(--sans);color:var(--ink2)}
+.evrow{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:0}
+.evlab{font-family:var(--mono);font-size:10.5px;color:var(--ink2);padding-right:9px;text-align:right;white-space:nowrap}
+footer{font-size:12.5px;color:var(--muted);border-top:1px solid var(--grid);padding-top:14px}
+footer code{font-family:var(--mono);font-size:12px;color:var(--ink2)}
+.err{color:var(--critical);font-family:var(--mono)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<script>
+// Light is the default here on purpose. Dense hairline charts read better on a light ground:
+// thin light strokes on a dark field bloom and lose definition, and overlapping translucent dark
+// strokes accumulate toward MORE contrast where they pile up, which is exactly what a 200-line
+// envelope needs. Contrast-ratio maths marginally favours dark; it measures text blocks, not
+// hairlines. Viewers who want dark can still have it, and the choice sticks.
+(function(){try{var t=localStorage.getItem("sarlab-theme")||"light";
+  document.documentElement.setAttribute("data-theme",t)}catch(e){
+  document.documentElement.setAttribute("data-theme","light")}})();
+</script>
+<div class="wrap">
+<header style="display:flex;align-items:baseline;gap:14px">
+  <div><p class="eyebrow">sysstat · sar · sadf</p><h1>SAR Lab</h1></div>
+  <span style="flex:1"></span>
+  <button id="dl" title="Download this dashboard as one standalone HTML file, data included">Download HTML</button>
+  <button id="theme" title="Switch between the light and dark ground">Dark</button>
+</header>
+<div class="hostline" id="host">loading…</div>
+<div class="banner" id="banner" hidden></div>
+
+<section class="card">
+  <div style="display:grid;grid-template-columns:max-content minmax(0,1fr);gap:18px;align-items:start">
+    <div>
+      <div class="f" style="margin-bottom:5px">calendar — click a day</div>
+      <div id="cal"></div>
+      <div class="bar" style="margin-top:7px">
+        <button id="wk" aria-pressed="false">Weekdays</button>
+        <button id="wke" aria-pressed="false">Weekends</button>
+        <button id="allDays">All days</button></div>
+    </div>
+    <div style="min-width:0;display:flex;flex-direction:column;gap:9px">
+      <div><div class="f" style="margin-bottom:4px">host</div><div class="bar" id="fHost"></div></div>
+      <div><div class="f" style="margin-bottom:4px">cpu</div><div class="bar" id="fCpu"></div></div>
+      <div><div class="f" style="margin-bottom:4px">device &amp; interface</div><div class="bar" id="fDev"></div></div>
+      <div><div class="f" style="margin-bottom:4px">subsystem</div><div class="bar" id="fFam"></div></div>
+      <div class="bar">
+        <label class="f">find</label><input id="q" placeholder="metric, day, weekday, entity…">
+        <button id="clear">Clear all</button>
+        <span class="sp"></span>
+        <span class="why" id="fsum"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="bar"><h2>Top — everything ranked against everything</h2>
+    <span class="unit">% of day abnormal</span><span class="sp"></span>
+    <span class="why" id="topsub"></span></div>
+  <p class="why" id="topwhy"></p>
+  <div id="topwrap" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;margin-top:10px">
+    <div id="toplist"></div>
+    <div><div id="topHosts"></div><div id="topDays" style="margin-top:12px"></div></div>
+  </div>
+</section>
+
+<div id="panels"></div>
+
+<section class="card">
+  <div class="bar"><h2>Day over day — is it getting worse?</h2><span class="unit">x is date — the one exception</span>
+    <span class="sp"></span><span class="why" id="trsub"></span></div>
+  <p class="why" id="trwhy"></p>
+  <div id="trend" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:10px"></div>
+</section>
+
+<section class="card">
+  <div class="bar"><h2>Dropped packets &amp; errors</h2><span class="unit">counts</span>
+    <span class="sp"></span><span class="why" id="evsub"></span></div>
+  <p class="why">Counters, not levels — zero nearly everywhere, then a burst. No magnitude to scale,
+  so they get ticks on the same hour-of-day axis instead of a line.</p>
+  <div id="events" style="margin-top:8px"></div>
+  <p class="why" id="evnote" style="margin-top:7px"></p>
+</section>
+
+<section class="card">
+  <div class="bar"><h2>Lines, hottest first</h2><span class="sp"></span>
+    <span class="why">One row per metric · day. Sort by any column.</span></div>
+  <div class="tscroll"><table id="tbl"></table></div>
+</section>
+
+<footer>Served by <code>app.py</code>; statistics in <code>sarlab/analyze.py</code>. Field names are sar's own.
+Every clock is normalised to UTC so hosts in different zones share one axis. X is hour of day (UTC) for every graph; y is each family's own unit — a percentage, a millisecond and a packet
+count never share a y axis.</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const F=(v,d=1)=>v==null?"—":v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const SV=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const api=(p,q={})=>{
+  // A downloaded copy carries its data inline, so it opens with no server behind it.
+  const E=window.__SAR_EMBED__;
+  if(E){const k=p.replace("/api/","");if(E[k]!==undefined)return Promise.resolve(E[k])}
+  return fetch(p+"?"+new URLSearchParams(q),{cache:"no-store"}).then(r=>r.json())};
+const CAT=["--c1","--c2","--c3","--c4","--c5","--c6","--c7","--c8"];
+let ST={P:null,ev:null,tr:null,top:null,meta:{},cols:[],fDay:new Set(),fEnt:new Set(),fFam:new Set(),
+  fHost:new Set(),q:"",sel:null,off:{},sort:"peak",desc:true};
+
+const keep=l=>(!ST.fDay.size||ST.fDay.has(l.date))
+  &&(!ST.fHost.size||ST.fHost.has(l.host))
+  &&(!ST.fEnt.size||(l.entity!=null&&ST.fEnt.has(String(l.entity))))
+  &&(!ST.q||`${l.host} ${l.label} ${l.date} ${l.weekday} ${l.metric} ${l.entity??""}`.toLowerCase().includes(ST.q.toLowerCase()))
+  &&!ST.off[l.metric];
+const famOn=f=>!ST.fFam.size||ST.fFam.has(f.id);
+
+function niceMax(v){if(!(v>0))return 1;const p=10**Math.floor(Math.log10(v)),n=v/p;
+  return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
+const fmtY=(v,mx)=>mx>=10000?(v/1000).toFixed(0)+"k":mx>=100?v.toFixed(0):v.toFixed(mx<=5?1:0);
+
+function drawFamily(fam){
+  const cv=$("#cv-"+fam.id);if(!cv)return;
+  const lines=fam.lines.filter(keep);
+  const mets=[...new Set(fam.lines.map(l=>l.metric))];
+  const W=cv.parentElement.clientWidth||900,H=fam.id==="percent"?300:210,dpr=devicePixelRatio||1;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+"px";
+  const g=cv.getContext("2d");g.scale(dpr,dpr);
+  g.fillStyle=SV("--card");g.fillRect(0,0,W,H);
+  const ML=52,MR=10,MT=9,MB=18,IW=W-ML-MR,IH=H-MT-MB,n=ST.cols.length;
+  const ymax=fam.unit==="%"?100:niceMax(Math.max(...lines.map(l=>l.peak||0),1)*1.06);
+  const X=i=>ML+i*IW/(n-1),Y=v=>MT+IH-v/ymax*IH;
+
+  g.font="10.5px "+SV("--mono");
+  for(let k=0;k<=4;k++){const y=Math.round(MT+IH*k/4)+.5,v=ymax*(1-k/4);
+    g.strokeStyle=SV("--grid");g.lineWidth=1;g.beginPath();g.moveTo(ML,y);g.lineTo(ML+IW,y);g.stroke();
+    g.fillStyle=SV("--muted");g.textAlign="right";g.fillText(fmtY(v,ymax),ML-7,y+3.5)}
+  g.textAlign="center";
+  for(let h=0;h<=24;h+=3){const i=Math.min(n-1,Math.round(h/24*n)),x=Math.round(X(i))+.5;
+    if(h&&h<24){g.strokeStyle=SV("--grid");g.beginPath();g.moveTo(x,MT);g.lineTo(x,MT+IH);g.stroke()}
+    g.fillStyle=SV("--muted");g.fillText(String(h%24).padStart(2,"0"),x,MT+IH+13)}
+
+  const draw=(pts,col,w,a)=>{g.strokeStyle=col;g.lineWidth=w;g.globalAlpha=a;g.beginPath();
+    let on=false;
+    pts.forEach((v,i)=>{if(v==null){on=false;return}
+      const x=X(i),y=Y(Math.min(v,ymax));on?g.lineTo(x,y):(g.moveTo(x,y),on=true)});
+    g.stroke();g.globalAlpha=1};
+
+  // Every slot in this palette is validated to clear 3:1 against the chart surface AT FULL OPACITY.
+  // Drawn at alpha .3 it composites back toward the background and lands near 1.5:1 - the colour is
+  // thrown away by the opacity, not by the hue. So the day lines form the envelope at an alpha
+  // scaled to how many there are, and the per-metric MEDIAN goes on top at full opacity: whatever
+  // carries the colour's identity always renders at its validated contrast, however many days overlay.
+  const byMetric={};
+  lines.forEach(l=>(byMetric[l.metric]=byMetric[l.metric]||[]).push(l));
+  const per=Math.max(1,...Object.values(byMetric).map(a=>a.length));
+  const bandA=Math.max(.24,Math.min(.65,2.8/per));
+  lines.forEach(l=>{if(ST.sel===l.id)return;
+    draw(l.v,ST.sel?SV("--muted"):SV(CAT[mets.indexOf(l.metric)%8]),1,ST.sel?.18:bandA)});
+
+  if(!ST.sel)mets.forEach((mk,k)=>{
+    const grp=byMetric[mk]||[];
+    if(!grp.length)return;
+    if(grp.length===1){draw(grp[0].v,SV(CAT[k%8]),2,1);return}
+    const med=(ST.cols||[]).map((_,i)=>{
+      const v=grp.map(l=>l.v[i]).filter(x=>x!=null).sort((a,b)=>a-b);
+      return v.length?v[Math.floor(v.length/2)]:null});
+    draw(med,SV(CAT[k%8]),2,1);                       // full opacity: the 3:1 guarantee holds
+  });
+  if(ST.sel){const s=fam.lines.find(l=>l.id===ST.sel);if(s)draw(s.v,SV("--c1"),2.4,1)}
+
+  cv.onmousemove=e=>{const b=cv.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*W;
+    if(px<ML||px>ML+IW)return hide();
+    const i=Math.max(0,Math.min(n-1,Math.round((px-ML)/IW*(n-1))));
+    const py=(e.clientY-b.top)/b.height*H;
+    const near=lines.filter(l=>l.v[i]!=null)
+      .sort((a,c)=>Math.abs(Y(a.v[i])-py)-Math.abs(Y(c.v[i])-py)).slice(0,5);
+    tip(e,i,near,fam,mets)};
+  cv.onmouseleave=hide;
+  cv.onclick=e=>{const b=cv.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*W,
+    py=(e.clientY-b.top)/b.height*H;
+    const i=Math.max(0,Math.min(n-1,Math.round((px-ML)/IW*(n-1))));
+    const t=lines.filter(l=>l.v[i]!=null).sort((a,c)=>Math.abs(Y(a.v[i])-py)-Math.abs(Y(c.v[i])-py))[0];
+    if(t){ST.sel=ST.sel===t.id?null:t.id;render()}};
+
+  $("#leg-"+fam.id).innerHTML=mets.map((m,k)=>{
+    const ex=fam.lines.find(l=>l.metric===m);
+    return `<button data-m="${m}" aria-pressed="${!ST.off[m]}"><i style="background:var(${CAT[k%8]})"></i>${ex.label}</button>`}).join("");
+  $$("#leg-"+fam.id+" button").forEach(b=>b.onclick=()=>{
+    ST.off[b.dataset.m]=!ST.off[b.dataset.m];render()});
+  $("#sub-"+fam.id).textContent=`${lines.length} lines · peak ${F(Math.max(...lines.map(l=>l.peak||0),0),1)}${fam.unit}`;
+}
+
+let tipEl;
+function tip(e,i,near,fam,mets){
+  if(!tipEl){tipEl=document.createElement("div");tipEl.className="tip";document.body.appendChild(tipEl)}
+  tipEl.innerHTML=`<div class="id">${ST.cols[i]} UTC · hour of day</div>`+near.map(l=>
+    `<div class="r"><em><i style="background:var(${CAT[mets.indexOf(l.metric)%8]})"></i>${l.label}
+      <span style="color:var(--muted)">${l.host} · ${l.date.slice(5)} ${l.weekday}</span></em>
+     <b>${F(l.v[i],1)}${fam.unit}</b></div>`).join("");
+  tipEl.style.opacity=1;
+  const w=tipEl.offsetWidth,h=tipEl.offsetHeight;
+  tipEl.style.left=Math.min(innerWidth-w-8,e.clientX+14)+"px";
+  tipEl.style.top=Math.max(8,Math.min(innerHeight-h-8,e.clientY-h/2))+"px";
+}
+const hide=()=>{if(tipEl)tipEl.style.opacity=0};
+
+function drawTable(){
+  const all=ST.P.families.flatMap(f=>f.lines.filter(keep).map(l=>({...l,unit:f.unit,fam:f.label})));
+  const cols=[["host","host","s"],["label","metric","s"],["date","day","s"],["weekday","dow","s"],["fam","family","s"],
+    ["peak","peak",1],["peak_at","peak at","s"],["avg","avg",1],["above_pct","% of day above line",1]];
+  const rows=all.sort((a,b)=>{const k=ST.sort,av=a[k],bv=b[k];
+    return typeof av==="string"?(ST.desc?String(bv).localeCompare(av):String(av).localeCompare(bv))
+      :(ST.desc?(bv??-1)-(av??-1):(av??-1)-(bv??-1))}).slice(0,400);
+  $("#tbl").innerHTML="<thead><tr>"+cols.map(c=>`<th data-k="${c[0]}" data-on="${ST.sort===c[0]}">${c[1]}</th>`).join("")
+    +"</tr></thead><tbody>"+rows.map(r=>`<tr data-id="${r.id}" data-sel="${ST.sel===r.id}">`+cols.map(c=>{
+      if(c[0]==="host")return `<td class="nm"><span class="st" data-s="${r.state}"></span>${r.host}</td>`;
+      if(c[0]==="label")return `<td>${r.label}</td>`;
+      const v=r[c[0]];
+      return `<td>${c[2]==="s"?(v??"—"):F(v,c[2])}${c[0]==="peak"||c[0]==="avg"?r.unit:c[0]==="above_pct"?"%":""}</td>`
+    }).join("")+"</tr>").join("")+"</tbody>";
+  $$("#tbl th").forEach(th=>th.onclick=()=>{
+    if(ST.sort===th.dataset.k)ST.desc=!ST.desc;else{ST.sort=th.dataset.k;ST.desc=true}drawTable()});
+  $$("#tbl tbody tr").forEach(tr=>tr.onclick=()=>{ST.sel=ST.sel===tr.dataset.id?null:tr.dataset.id;render()});
+}
+
+function drawEvents(){
+  const ev=ST.ev,host=$("#events");if(!ev)return;host.innerHTML="";
+  if(!ev.rows.length){host.innerHTML='<p class="why">No dropped packets or errors in this capture.</p>';return}
+  const byDay={};ev.cols.forEach((c,i)=>{(byDay[c.date]=byDay[c.date]||[]).push(i)});
+  const dates=Object.keys(byDay).sort().filter(d=>!ST.fDay.size||ST.fDay.has(d));
+  const slots=Math.max(...Object.values(byDay).map(a=>a.length));
+  const maxC=Math.max(...ev.rows.flatMap(r=>r.counts.filter(c=>c!=null)),1);
+  ev.rows.filter(r=>!ST.fHost.size||ST.fHost.has(r.host)).forEach(r=>{
+    const sec=document.createElement("div");sec.className="evrow";
+    sec.innerHTML=`<div class="evlab">${r.label}<br><span style="color:var(--muted)">${r.total.toLocaleString()}</span></div>`;
+    const box=document.createElement("div");box.style.minWidth="0";
+    const cv=document.createElement("canvas");cv.style.width="100%";box.appendChild(cv);
+    sec.appendChild(box);host.appendChild(sec);
+    const W=box.clientWidth||800,rh=Math.max(7,Math.min(12,Math.floor(110/Math.max(1,dates.length)))),
+      H=Math.max(16,dates.length*rh),dpr=devicePixelRatio||1;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+"px";
+    const g=cv.getContext("2d");g.scale(dpr,dpr);g.fillStyle=SV("--card");g.fillRect(0,0,W,H);
+    const ML=0,IW=W;                                  // x is hour of day, exactly as the line panels
+    for(let h=3;h<24;h+=3){const x=Math.round(ML+h/24*IW)+.5;
+      g.strokeStyle=SV("--grid");g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
+    dates.forEach((dt,di)=>byDay[dt].forEach((ci,si)=>{
+      const c=r.counts[ci];if(!c)return;
+      g.fillStyle=SV(c>=maxC*.5?"--critical":c>=maxC*.15?"--serious":"--warning");
+      g.fillRect(ML+si/slots*IW,di*rh+.5,Math.max(2,IW/slots),rh-1)}));
+    cv.title=`${r.label}: ${r.total.toLocaleString()} events, first ${r.first_date} ${r.first_at}`});
+  const ruler=document.createElement("div");ruler.className="evrow";
+  let ticks="";for(let h=0;h<=24;h+=3)ticks+=`<span>${String(h%24).padStart(2,"0")}</span>`;
+  ruler.innerHTML=`<div class="evlab" style="color:var(--muted)">hour of day (UTC)</div>
+    <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--muted);padding-top:2px">${ticks}</div>`;
+  host.appendChild(ruler);
+  $("#evsub").textContent=`${ev.rows.filter(r=>!ST.fHost.size||ST.fHost.has(r.host)).length} counters · ${ev.total.toLocaleString()} events · rows are days`;
+  $("#evnote").textContent=ev.note;
+}
+
+function drawTop(){
+  const t=ST.top;if(!t)return;
+  const rows=t.rows.filter(r=>(!ST.fHost.size||ST.fHost.has(r.host))
+    &&(!ST.fDay.size||ST.fDay.has(r.date))
+    &&(!ST.fFam.size||ST.fFam.has(r.fam_id))
+    &&(!ST.fEnt.size||(r.entity!=null&&ST.fEnt.has(String(r.entity))))
+    &&(!ST.q||`${r.host} ${r.metric} ${r.entity??""} ${r.date} ${r.weekday}`.toLowerCase().includes(ST.q.toLowerCase())));
+  $("#topsub").textContent=`${rows.length} shown of ${t.total.toLocaleString()} host·entity·metric·days`;
+  $("#topwhy").textContent=t.why;
+  const col=s=>s==="critical"?"--critical":s==="warning"?"--warning":"--good";
+  $("#toplist").innerHTML=rows.slice(0,22).map(r=>`
+    <div class="tr" data-id="${r.id}" title="${r.family} · peak ${F(r.peak,1)}${r.unit} at ${r.peak_at}">
+      <div class="bw"><div class="bf" style="width:${Math.max(2,r.above_pct)}%;background:var(${col(r.state)});opacity:.62"></div>
+        <div class="bl"><b>${r.host}</b> ${r.metric}${r.entity!=null?` <u>${/^\d+$/.test(String(r.entity))?"CPU"+r.entity:r.entity}</u>`:""}
+          <u>${r.date.slice(5)} ${r.weekday}</u></div></div>
+      <div class="pc">${F(r.above_pct,1)}%</div></div>`).join("");
+  $$("#toplist .tr").forEach(e=>e.onclick=()=>{ST.sel=ST.sel===e.dataset.id?null:e.dataset.id;render()});
+  const mini=(host,title,items,key,lab)=>{
+    const mx=Math.max(...items.map(i=>i.worst),1);
+    $(host).innerHTML=`<h4>${title}</h4><div class="mini">`+items.map(i=>`
+      <div class="row"><span style="color:var(--ink2);overflow:hidden">${lab(i)}</span>
+        <span class="bw"><span class="bf" style="width:${i.worst/mx*100}%;background:var(--c1);opacity:.85"></span></span>
+        <span style="text-align:right;color:var(--ink2)">${F(i.worst,0)}%</span></div>`).join("")+`</div>`};
+  mini("#topHosts","Worst host",t.hosts,"host",i=>i.host);
+  mini("#topDays","Worst days",t.days,"date",i=>i.date.slice(5));
+}
+
+function drawTrend(){
+  const tr=ST.tr;if(!tr)return;
+  const host=$("#trend");host.innerHTML="";
+  const shown=tr.metrics.filter(m=>!ST.fHost.size||ST.fHost.has(m.host));
+  $("#trsub").textContent=`${shown.length} series · ${tr.dates.length} days · ${new Set(shown.map(m=>m.host)).size} host(s)`;
+  $("#trwhy").textContent=tr.why;
+  tr.metrics.filter(m=>!ST.fHost.size||ST.fHost.has(m.host)).forEach(m=>{
+    const d=document.createElement("div");
+    const col=m.direction==="rising"?"--critical":m.direction==="falling"?"--good":"--muted";
+    d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
+      <b style="font-size:13px">${m.label} <span style="color:var(--muted);font-weight:400">${m.host}</span></b>
+      <span style="font-family:var(--mono);font-size:11.5px;color:var(${col})">
+        ${m.change_pct>0?"+":""}${F(m.change_pct,1)}%</span></div>
+      <div style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">
+        ${F(m.early,1)}${m.unit} → ${F(m.late,1)}${m.unit} · ${m.direction}</div>`;
+    const cv=document.createElement("canvas");cv.style.width="100%";d.appendChild(cv);host.appendChild(d);
+    const W=d.clientWidth||230,H=78,dpr=devicePixelRatio||1;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+"px";
+    const g=cv.getContext("2d");g.scale(dpr,dpr);g.fillStyle=SV("--card");g.fillRect(0,0,W,H);
+    const pts=m.points,mx=Math.max(...pts.map(p=>p.peak),1)*1.08;
+    const X=i=>6+i*(W-12)/Math.max(1,pts.length-1),Y=v=>H-10-v/mx*(H-18);
+    g.strokeStyle=SV("--grid");g.lineWidth=1;
+    g.beginPath();g.moveTo(6,Y(0)+.5);g.lineTo(W-6,Y(0)+.5);g.stroke();
+    g.strokeStyle=SV("--axis");g.globalAlpha=.55;g.lineWidth=1;g.beginPath();
+    pts.forEach((p,i)=>i?g.lineTo(X(i),Y(p.peak)):g.moveTo(X(i),Y(p.peak)));g.stroke();g.globalAlpha=1;
+    g.strokeStyle=SV(col==="--muted"?"--c1":col);g.lineWidth=2;g.beginPath();
+    pts.forEach((p,i)=>i?g.lineTo(X(i),Y(p.avg)):g.moveTo(X(i),Y(p.avg)));g.stroke();
+    pts.forEach((p,i)=>{if(!p.weekend)return;
+      g.fillStyle=SV("--muted");g.globalAlpha=.5;g.fillRect(X(i)-1.5,H-8,3,3);g.globalAlpha=1});
+    cv.title=pts.map(p=>`${p.date} ${p.weekday}  avg ${p.avg}${m.unit}  peak ${p.peak}${m.unit}`).join("\n");
+  });
+}
+
+function render(){
+  ST.P.families.forEach(f=>{
+    const card=$("#card-"+f.id);if(card)card.hidden=!famOn(f);
+    if(famOn(f))drawFamily(f)});
+  drawTop();
+  const nd=ST.fDay.size||ST.P.families[0].dates.length, ne=ST.fEnt.size;
+  const nh=ST.fHost.size||((ST.P.hosts||[]).length);
+  $("#fsum").innerHTML=`<b>${nh}</b> host${nh===1?"":"s"}`+
+    (ST.fHost.size?` (${[...ST.fHost].join(", ")})`:"")+` · <b>${nd}</b> day${nd===1?"":"s"}`+
+    (ne?` · <b>${[...ST.fEnt].map(e=>/^\d+$/.test(e)?"CPU"+e:e).join(", ")}</b>`:" · all entities")+
+    (ST.fFam.size?` · ${[...ST.fFam].length} subsystem(s)`:" · all subsystems");
+  drawTrend();drawTable();drawEvents()}
+
+function calendar(){
+  const dates=ST.P.families[0].dates, have=new Set(dates);
+  const first=new Date(dates[0]+"T00:00:00"), last=new Date(dates[dates.length-1]+"T00:00:00");
+  const months=[];
+  for(let d=new Date(first.getFullYear(),first.getMonth(),1);d<=last;d.setMonth(d.getMonth()+1))
+    months.push(new Date(d));
+  const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  let h="";
+  months.forEach(mo=>{
+    h+=`<div class="cal"><div class="mo">${mo.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</div>`;
+    ["M","T","W","T","F","S","S"].forEach(x=>h+=`<div class="hd">${x}</div>`);
+    const start=new Date(mo.getFullYear(),mo.getMonth(),1);
+    const lead=(start.getDay()+6)%7;                       // weeks start Monday
+    for(let i=0;i<lead;i++)h+="<div></div>";
+    const dim=new Date(mo.getFullYear(),mo.getMonth()+1,0).getDate();
+    for(let day=1;day<=dim;day++){
+      const d=new Date(mo.getFullYear(),mo.getMonth(),day),k=iso(d),ok=have.has(k);
+      const we=[0,6].includes(d.getDay());
+      h+=`<button data-v="${k}" data-wkend="${we}" ${ok?"":"disabled"}
+            aria-pressed="${ST.fDay.has(k)}" title="${k}">${day}</button>`}
+    h+="</div>"});
+  $("#cal").innerHTML=h;
+  $$("#cal button").forEach(b=>b.onclick=()=>{const v=b.dataset.v;
+    ST.fDay.has(v)?ST.fDay.delete(v):ST.fDay.add(v);
+    b.setAttribute("aria-pressed",ST.fDay.has(v));render()});
+}
+
+function hostChips(){
+  const hs=ST.P.hosts||[];
+  $("#fHost").innerHTML=hs.map(h=>{
+    const v=ST.meta.hosts?.[h];
+    return `<button class="chip" data-v="${h}" aria-pressed="${ST.fHost.has(h)}"
+      title="${v?`${v.sysname} ${v.release} · ${v.ncpu} CPU · ${v.days} days · tz ${v.tz}`:h}">${h}</button>`}).join("");
+  $$("#fHost .chip").forEach(b=>b.onclick=()=>{const v=b.dataset.v;
+    ST.fHost.has(v)?ST.fHost.delete(v):ST.fHost.add(v);b.setAttribute("aria-pressed",ST.fHost.has(v));render()});
+}
+
+function entityChips(){
+  const ents=new Set(),devs=new Set();
+  ST.P.families.forEach(f=>f.lines.forEach(l=>{
+    if(l.entity==null)return;
+    (/^\d+$/.test(String(l.entity))?ents:devs).add(String(l.entity))}));
+  const mk=(host,set)=>{
+    $(host).innerHTML=[...set].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(e=>
+      `<button class="chip" data-v="${e}" aria-pressed="${ST.fEnt.has(e)}">${/^\d+$/.test(e)?"CPU"+e:e}</button>`).join("");
+    $$(host+" .chip").forEach(b=>b.onclick=()=>{const v=b.dataset.v;
+      ST.fEnt.has(v)?ST.fEnt.delete(v):ST.fEnt.add(v);b.setAttribute("aria-pressed",ST.fEnt.has(v));render()})};
+  mk("#fCpu",ents);mk("#fDev",devs);
+  $("#fFam").innerHTML=ST.P.families.map(f=>
+    `<button class="chip" data-v="${f.id}" aria-pressed="${ST.fFam.has(f.id)}">${f.label.split("—")[0].trim()}</button>`).join("");
+  $$("#fFam .chip").forEach(b=>b.onclick=()=>{const v=b.dataset.v;
+    ST.fFam.has(v)?ST.fFam.delete(v):ST.fFam.add(v);b.setAttribute("aria-pressed",ST.fFam.has(v));render()});
+}
+
+(async function boot(){
+  const s=await api("/api/status");
+  if(!s.ok){$("#host").innerHTML=`<span class="err">${s.error}</span>`;return}
+  const m=ST.meta=s.meta;
+  const hs=Object.entries(m.hosts||{});
+  const conv=hs.filter(([,v])=>v.tz_converted).length;
+  $("#host").innerHTML=`<b>${hs.length}</b> host${hs.length===1?"":"s"} · `+
+    hs.map(([h,v])=>`<b>${h}</b> <span style="color:var(--muted)">${v.sysname} ${v.release} ${v.ncpu}c</span>`).join(" · ")+
+    ` · <b>${m.dates.length}</b> days ${m.dates[0]} → ${m.dates[m.dates.length-1]} ·
+    ${m.samples.toLocaleString()} samples @ ${m.interval}s · tz ${m.timezones.join(", ")}` +
+    (conv?` <span style="color:var(--pw)">(${conv} converted to UTC)</span>`:" (UTC)") +
+    ` · src <b>${s.source}</b>`;
+  if(s.label){$("#banner").hidden=false;
+    $("#banner").innerHTML=`<b>${s.label}.</b> Modelled, not measured on any real host. Replace it:
+      <code>sadf -j -- -A /var/log/sa/sa15 &gt; day.json</code>`}
+  ST.P=await api("/api/panels");ST.cols=ST.P.cols;
+  $("#panels").innerHTML=ST.P.families.map(f=>`<section class="card" id="card-${f.id}" style="margin-bottom:14px">
+    <div class="bar"><h2>${f.label}</h2><span class="unit">${f.unit||"count"}</span>
+      <span class="sp"></span><span class="why" id="sub-${f.id}"></span></div>
+    <p class="why">${f.why}</p>
+    <div class="legend" id="leg-${f.id}"></div>
+    <div class="why" style="font-size:11.5px;color:var(--muted)">Faint lines are individual days; the solid line is that metric's median across them.</div>
+    <div class="cw"><canvas id="cv-${f.id}"></canvas>
+      <div class="xaxis"><span>00:00</span><span>hour of day (UTC)</span><span>23:50</span></div></div>
+  </section>`).join("");
+  calendar();hostChips();entityChips();
+  const dates=ST.P.families[0].dates;
+  const we=d=>[0,6].includes(new Date(d+"T00:00:00").getDay());
+  $("#q").oninput=e=>{ST.q=e.target.value;render()};
+  $("#wk").onclick=()=>{ST.fDay=new Set(dates.filter(d=>!we(d)));calendar();render()};
+  $("#wke").onclick=()=>{ST.fDay=new Set(dates.filter(we));calendar();render()};
+  $("#allDays").onclick=()=>{ST.fDay.clear();calendar();render()};
+  $("#clear").onclick=()=>{ST.fDay.clear();ST.fEnt.clear();ST.fFam.clear();ST.fHost.clear();ST.q="";ST.sel=null;ST.off={};
+    $("#q").value="";calendar();hostChips();entityChips();render()};
+  addEventListener("resize",render);
+  const tbtn=$("#theme");
+  const setTheme=t=>{document.documentElement.setAttribute("data-theme",t);
+    try{localStorage.setItem("sarlab-theme",t)}catch(e){}
+    tbtn.textContent=t==="dark"?"Light":"Dark";render()};
+  tbtn.textContent=document.documentElement.getAttribute("data-theme")==="dark"?"Light":"Dark";
+  if(window.__SAR_EMBED__){const d=$("#dl");if(d)d.hidden=true}      // already is the download
+  else $("#dl").onclick=()=>{$("#dl").blur();location.href="/export"};
+  tbtn.onclick=()=>{tbtn.blur();
+    setTheme(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark")};
+  // Canvas is painted with the resolved token values at draw time, so a theme flip leaves every
+  // chart holding the previous theme's background. Redraw on both the OS setting and an explicit
+  // data-theme stamp from the host page.
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{
+    if(!document.documentElement.getAttribute("data-theme"))render()});
+  new MutationObserver(()=>render()).observe(document.documentElement,
+    {attributes:true,attributeFilter:["data-theme"]});
+  // Space/PageDown scroll the page; if a chip holds focus they activate it instead. Drop focus
+  // once a chip has been clicked so scrolling never silently rewrites the filters.
+  document.addEventListener("click",e=>{if(e.target.closest(".chip,.cal button"))e.target.blur()});
+  render();
+  ST.top=await api("/api/top",{limit:300});drawTop();
+  ST.tr=await api("/api/trend");drawTrend();
+  ST.ev=await api("/api/events",{cols:ST.meta.samples});drawEvents();
+})();
+</script>
+</body>
+</html>

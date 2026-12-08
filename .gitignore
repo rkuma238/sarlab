@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# Generated sample collection — rebuild with: python3 make_tar.py
+data/
