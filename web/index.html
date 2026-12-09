@@ -245,7 +245,36 @@ function drawFamily(fam){
   const byMetric={};
   lines.forEach(l=>(byMetric[l.metric]=byMetric[l.metric]||[]).push(l));
   const per=Math.max(1,...Object.values(byMetric).map(a=>a.length));
-  const bandA=Math.max(.24,Math.min(.65,2.8/per));
+  const bandA=Math.max(.16,Math.min(.45,2.0/per));
+
+  // The baseline, made explicit. Until now "normal" was only implicit in the tangle of day lines:
+  // you had to infer the usual shape before you could see what departed from it. Now each metric
+  // draws its own p10-p90 band across the days - that IS normal, as a shape - with the median
+  // through it. A day inside the band is ordinary by construction; a line leaving it is the story.
+  const pctl=(arr,q)=>{const v=arr.filter(x=>x!=null).sort((a,b)=>a-b);
+    if(!v.length)return null;
+    const k=(v.length-1)*q,lo=Math.floor(k),hi=Math.ceil(k);
+    return lo===hi?v[lo]:v[lo]+(v[hi]-v[lo])*(k-lo)};
+  const stats={};
+  mets.forEach(mk=>{
+    const grp=byMetric[mk]||[];
+    if(grp.length<3)return;
+    const at=i=>grp.map(l=>l.v[i]);
+    stats[mk]={lo:ST.cols.map((_,i)=>pctl(at(i),.10)),
+               hi:ST.cols.map((_,i)=>pctl(at(i),.90)),
+               md:ST.cols.map((_,i)=>pctl(at(i),.50))};
+  });
+
+  if(!ST.sel)mets.forEach((mk,k)=>{
+    const st=stats[mk];if(!st)return;
+    g.fillStyle=SV(CAT[k%8]);g.globalAlpha=.16;g.beginPath();
+    let started=false;
+    st.hi.forEach((v,i)=>{if(v==null)return;
+      const x=X(i),y=Y(Math.min(v,ymax));started?g.lineTo(x,y):(g.moveTo(x,y),started=true)});
+    for(let i=st.lo.length-1;i>=0;i--){const v=st.lo[i];if(v==null)continue;
+      g.lineTo(X(i),Y(Math.min(v,ymax)))}
+    g.closePath();g.fill();g.globalAlpha=1});
+
   lines.forEach(l=>{if(ST.sel===l.id)return;
     draw(l.v,ST.sel?SV("--muted"):SV(CAT[mets.indexOf(l.metric)%8]),1,ST.sel?.18:bandA)});
 
@@ -253,11 +282,24 @@ function drawFamily(fam){
     const grp=byMetric[mk]||[];
     if(!grp.length)return;
     if(grp.length===1){draw(grp[0].v,SV(CAT[k%8]),2,1);return}
-    const med=(ST.cols||[]).map((_,i)=>{
+    draw((stats[mk]||{}).md||ST.cols.map((_,i)=>{
       const v=grp.map(l=>l.v[i]).filter(x=>x!=null).sort((a,b)=>a-b);
-      return v.length?v[Math.floor(v.length/2)]:null});
-    draw(med,SV(CAT[k%8]),2,1);                       // full opacity: the 3:1 guarantee holds
+      return v.length?v[Math.floor(v.length/2)]:null}),SV(CAT[k%8]),2,1);
   });
+
+  // the line each row is actually judged against, named on the chart rather than buried in a tooltip
+  const TL={percent:[80,"%memused warning"],cpu_each:[75,"%busy warning"],
+            disk_each:[75,"%util warning"],storage:[85,"filesystem warning"],
+            latency:[20,"await warning"],queue:[null,null]};
+  const tl=TL[fam.id];
+  if(tl&&tl[0]!=null&&tl[0]<=ymax){
+    const y=Math.round(Y(tl[0]))+.5;
+    g.strokeStyle=SV("--critical");g.lineWidth=1.25;g.setLineDash([6,4]);g.globalAlpha=.8;
+    g.beginPath();g.moveTo(ML,y);g.lineTo(ML+IW,y);g.stroke();
+    g.setLineDash([]);g.globalAlpha=1;
+    g.fillStyle=SV("--critical");g.font="10px "+SV("--mono");g.textAlign="right";
+    g.fillText(tl[1],ML+IW-3,y-4)}
+
   if(ST.sel){const s=fam.lines.find(l=>l.id===ST.sel);if(s)draw(s.v,SV("--c1"),2.4,1)}
 
   cv.onmousemove=e=>{const b=cv.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*W;
@@ -497,7 +539,11 @@ function entityChips(){
       <span class="sp"></span><span class="why" id="sub-${f.id}"></span></div>
     <p class="why">${f.why}</p>
     <div class="legend" id="leg-${f.id}"></div>
-    <div class="why" style="font-size:11.5px;color:var(--muted)">Faint lines are individual days; the solid line is that metric's median across them.</div>
+    <div class="why" style="font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:3px 14px;align-items:center">
+      <span style="display:flex;align-items:center;gap:5px"><i style="width:15px;height:9px;background:var(--c1);opacity:.16;border-radius:2px;display:inline-block"></i>baseline — the usual range (p10–p90 across days)</span>
+      <span style="display:flex;align-items:center;gap:5px"><i style="width:15px;height:3px;background:var(--c1);border-radius:2px;display:inline-block"></i>median day</span>
+      <span style="display:flex;align-items:center;gap:5px"><i style="width:15px;height:0;border-top:2px dashed var(--critical);display:inline-block"></i>abnormal line</span>
+      <span>faint lines are individual days — one leaving the band is the story</span></div>
     <div class="cw"><canvas id="cv-${f.id}"></canvas>
       <div class="xaxis"><span>00:00</span><span>hour of day (UTC)</span><span>23:50</span></div></div>
   </section>`).join("");
