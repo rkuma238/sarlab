@@ -146,6 +146,28 @@ footer code{font-family:var(--mono);font-size:12px;color:var(--ink2)}
   </div>
 </section>
 
+<details class="card" id="howto" open>
+  <summary>How to read these charts — a worked example</summary>
+  <div style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding:13px 15px 15px">
+    <div><div id="howtoSvg"></div></div>
+    <div style="font-size:13px;color:var(--ink2);line-height:1.5">
+      <p style="margin:0 0 9px">Every chart folds all days onto one 24-hour axis. At each moment you
+      have one reading per day — so a vertical slice is a little distribution, not a single number.</p>
+      <p style="margin:0 0 9px"><b>Worked example</b>, real numbers from <code>web01 %memused</code>
+      at <b>09:00</b>. The 14 days read, sorted:</p>
+      <p style="margin:0 0 9px;font-family:var(--mono);font-size:11.5px;color:var(--muted)">
+      81.3 · 84.2 · 84.7 · 85.0 · 85.5 · 86.0 · 86.5 · 86.7 · 87.0 · 88.1 · 88.4 · 89.4 · 89.9 · 90.0</p>
+      <p style="margin:0 0 9px">p10 = <b>84.4</b>, p50 = <b>86.6</b>, p90 = <b>89.8</b>. So at 09:00 the
+      band spans <b>84.4–89.8%</b> and the solid line sits at <b>86.6%</b>. Do that for all 144 slots
+      and you have the band's shape.</p>
+      <p style="margin:0">Reading it: a <b>narrow</b> band means every day behaves alike, so one day
+      escaping it means something. A <b>wide</b> band means days genuinely differ, so a high day proves
+      little. <b>Where the band sits relative to the dashed line</b> is the other half — a narrow band
+      entirely above it is a steady-state problem, not an incident.</p>
+    </div>
+  </div>
+</details>
+
 <section class="card">
   <div class="bar"><h2>Top — everything ranked against everything</h2>
     <span class="unit">% of day abnormal</span><span class="sp"></span>
@@ -391,6 +413,62 @@ function drawEvents(){
   $("#evnote").textContent=ev.note;
 }
 
+function drawHowTo(){
+  const host=$("#howtoSvg");if(!host)return;
+  const W=540,H=196,ML=32,MR=112,MT=14,MB=22,IW=W-ML-MR,IH=H-MT-MB;
+  const X=i=>ML+i/100*IW, Y=v=>MT+IH-(v-70)/32*IH;        // y spans 70..102
+  const ns="http://www.w3.org/2000/svg";
+  const el=(n,a={})=>{const e=document.createElementNS(ns,n);for(const k in a)e.setAttribute(k,a[k]);return e};
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",role:"img",
+    "aria-label":"Worked example: how the baseline band, median and abnormal line relate"});
+  const shape=(f,amp)=>Array.from({length:101},(_,i)=>f+amp*Math.sin(i/100*Math.PI*1.6));
+  const med=shape(84,4), lo=med.map(v=>v-2.6), hi=med.map(v=>v+2.9);
+
+  for(let v=75;v<=100;v+=5){const y=Y(v);
+    svg.appendChild(el("line",{x1:ML,x2:ML+IW,y1:y,y2:y,stroke:SV("--grid"),"stroke-width":1}));
+    const t=el("text",{x:ML-6,y:y+3.5,"text-anchor":"end",fill:SV("--muted"),"font-size":9.5,
+      "font-family":SV("--mono")});t.textContent=v;svg.appendChild(t)}
+
+  let d="M"+hi.map((v,i)=>`${X(i)},${Y(v)}`).join("L");
+  for(let i=lo.length-1;i>=0;i--)d+=`L${X(i)},${Y(lo[i])}`;
+  svg.appendChild(el("path",{d:d+"Z",fill:SV("--c1"),opacity:.16}));
+
+  // an ordinary day: wanders inside the band
+  const ord=med.map((v,i)=>v+1.6*Math.sin(i/7)+0.5);
+  svg.appendChild(el("path",{d:"M"+ord.map((v,i)=>`${X(i)},${Y(v)}`).join("L"),
+    fill:"none",stroke:SV("--c1"),"stroke-width":1,opacity:.45}));
+  // the day that leaves it
+  const bad=med.map((v,i)=>v+(i>52?Math.min(13,(i-52)*0.42):0)+1.1*Math.sin(i/6));
+  svg.appendChild(el("path",{d:"M"+bad.map((v,i)=>`${X(i)},${Y(v)}`).join("L"),
+    fill:"none",stroke:SV("--c2"),"stroke-width":2,"stroke-linejoin":"round"}));
+  svg.appendChild(el("path",{d:"M"+med.map((v,i)=>`${X(i)},${Y(v)}`).join("L"),
+    fill:"none",stroke:SV("--c1"),"stroke-width":2}));
+
+  const ty=Y(95);
+  svg.appendChild(el("line",{x1:ML,x2:ML+IW,y1:ty,y2:ty,stroke:SV("--critical"),
+    "stroke-width":1.25,"stroke-dasharray":"6 4",opacity:.85}));
+
+  const tag=(x,y,txt,col,anchor)=>{
+    const t=el("text",{x,y,fill:SV(col),"font-size":10,"font-family":SV("--mono"),
+      "text-anchor":anchor||"start"});t.textContent=txt;svg.appendChild(t)};
+  const lead=(x1,y1,x2,y2,col)=>svg.appendChild(el("line",{x1,y1,x2,y2,stroke:SV(col),
+    "stroke-width":1,opacity:.6,"stroke-dasharray":"2 2"}));
+
+  // fixed label slots down the right margin, each with a leader to its feature, so nothing collides
+  const LX=ML+IW+8;
+  const note=(slot,anchorX,anchorY,col,l1,l2)=>{
+    const y=MT+10+slot*34;
+    lead(anchorX,anchorY,LX-3,y-3,col);
+    tag(LX,y,l1,col);
+    if(l2)tag(LX,y+11,l2,"--muted")};
+  note(0,X(96),ty,"--critical","abnormal line","crossing = bad");
+  note(1,X(20),Y(hi[20]),"--c1","band = p10–p90","the usual range");
+  note(2,X(46),Y(med[46]),"--c1","median day",null);
+  note(3,X(88),Y(bad[88]),"--c2","this day left","the band");
+  tag(ML,H-5,"hour of day →","--muted");
+  host.innerHTML="";host.appendChild(svg);
+}
+
 function drawTop(){
   const t=ST.top;if(!t)return;
   const rows=t.rows.filter(r=>(!ST.fHost.size||ST.fHost.has(r.host))
@@ -452,6 +530,7 @@ function drawTrend(){
 }
 
 function render(){
+  drawHowTo();
   ST.P.families.forEach(f=>{
     const card=$("#card-"+f.id);if(card)card.hidden=!famOn(f);
     if(famOn(f))drawFamily(f)});
